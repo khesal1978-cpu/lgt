@@ -1,0 +1,154 @@
+Goal: Build a web-based AI tutor where users can ask questions and an AI avatar teacher responds visually (lip-synced) and verbally (voice via Gemini TTS) in real-time.
+
+🧠 Overview
+
+Create a web app that:
+
+Lets user ask any academic question (text or voice).
+
+Sends question to Gemini LLM (for subject-aware AI response).
+
+Converts Gemini’s answer to speech using Gemini TTS.
+
+Streams that speech to a 3D AI avatar (using TalkingHead open-source project) that lip-syncs and reacts in real time.
+
+All runs smoothly in browser — no heavy backend GPU rendering.
+
+⚙️ TECH STACK
+Component	Tech / API
+AI Engine	Gemini 1.5 Pro API
+Voice / Speech	Gemini TTS (Text-to-Speech)
+Avatar	TalkingHead (https://github.com/met4citizen/TalkingHead
+)
+Frontend	HTML / CSS / JavaScript (React optional)
+Backend (optional)	Firebase Functions / Node.js Express
+Hosting	Replit / Vercel (free)
+💡 SYSTEM FLOW
+[User Input Box / Mic 🎙️]
+      ↓
+Gemini LLM → generate natural spoken explanation
+      ↓
+Gemini TTS → synthesize audio (mp3 / wav stream)
+      ↓
+TalkingHead.js → play audio + animate avatar lips/mouth
+      ↓
+User sees + hears AI teacher response in real-time
+
+🧩 FRONTEND FUNCTIONALITIES
+
+User Input
+
+Text input box with “Ask” button.
+
+Optional mic button for voice input (use Web Speech API).
+
+Output Section
+
+Canvas where TalkingHead avatar is rendered (3D model of teacher).
+
+Real-time mouth movement matching audio.
+
+Audio playback synchronized with lip movement.
+
+Avatar
+
+Default 3D model (GLTF / GLB) named teacher.glb.
+
+Option to change avatar (male/female, subjects, etc.).
+
+Facial gestures (blink, smile, nod) during speech.
+
+🧰 CORE LOGIC (Developer Notes)
+
+Frontend (JS / HTML):
+
+async function handleQuestion(question) {
+  // 1. Send question to Gemini LLM
+  const geminiResponse = await fetch("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: question }),
+  }).then(res => res.json());
+
+  const aiAnswer = geminiResponse.answer;
+
+  // 2. Convert answer to speech via Gemini TTS
+  const ttsResponse = await fetch("/api/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: aiAnswer }),
+  }).then(res => res.blob());
+
+  const audioUrl = URL.createObjectURL(ttsResponse);
+
+  // 3. Play audio + animate avatar
+  const talkingHead = new TalkingHead();
+  talkingHead.loadAvatar("models/teacher.glb");
+  talkingHead.playAudio(audioUrl);
+}
+
+🧠 BACKEND (Node.js / Express)
+
+/api/ask route:
+
+app.post("/api/ask", async (req, res) => {
+  const question = req.body.prompt;
+
+  const geminiResult = await gemini.generateContent({
+    model: "gemini-1.5-pro",
+    contents: [{ role: "user", parts: [{ text: question }] }],
+  });
+
+  res.json({ answer: geminiResult.response.text() });
+});
+
+
+/api/tts route:
+
+app.post("/api/tts", async (req, res) => {
+  const { text } = req.body;
+  const audio = await gemini.speech.generate({
+    text,
+    voice: "en-US-Neural2-D",
+    format: "mp3",
+  });
+
+  res.setHeader("Content-Type", "audio/mpeg");
+  res.send(audio);
+});
+
+🎨 UI DESIGN (Simple Premium Look)
+
+Clean, glass-style layout with black/white theme.
+
+Left side: chat + input box.
+
+Right side: 3D avatar canvas.
+
+Top navbar: “EduVerse AI Tutor” logo.
+
+Example layout:
+
+---------------------------------------------------
+| AI Tutor 🧠                                      |
+|-------------------------------------------------|
+| [User question input box .........] [Ask 🔍]     |
+|-------------------------------------------------|
+| Avatar Window: TalkingHead (3D render)          |
+|-------------------------------------------------|
+| Voice Output + Subtitles (optional)             |
+---------------------------------------------------
+
+🌐 OPTIONAL ENHANCEMENTS
+Feature	Description
+🎤 Voice Input	Allow voice-to-text using browser Web Speech API
+💬 Subtitles	Display Gemini’s text while avatar talks
+🎨 Avatar Skins	Multiple avatars (teacher, scientist, etc.)
+🧩 Real-time streaming	Use Gemini’s streaming API for live talking effect
+🧠 Subject Mode	Add subject selector (Math, Science, English, etc.)
+🚀 MVP SUCCESS CRITERIA
+
+✅ User can type question → get real-time speaking avatar response
+✅ Lip-sync matches speech audio
+✅ Works smoothly on web browser
+✅ Fully powered by Gemini APIs + TalkingHead open-source project
